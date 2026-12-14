@@ -58,6 +58,7 @@ from src.utils import fmt_money, fmt_pct, money, to_decimal
 
 from src.ui_risk import render_live_risk_bar
 from src.ui_sandbox import render_sandbox_panel
+from src.ui_release_gate import render_release_gate_panel
 from src.ui_common import (
     APP_TITLE, DB_PATH, SAMPLE_PATH, SAMPLE_DIR,
     selected_symbol, get_eur_per_usdt, euro, _render_price_chart,
@@ -286,6 +287,8 @@ def main() -> None:
                 render_status_and_start(conn)
                 st.divider()
                 render_backtest_report(conn)
+                st.divider()
+                render_release_gate_panel(conn)
                 st.divider()
                 with st.expander("Charts (Kurs & Portfolio)", expanded=True):
                     render_charts(conn)
