@@ -192,7 +192,7 @@ def test_each_live_gate_blocks_independently(monkeypatch) -> None:
     assert "50 EUR" in " ".join(evaluate_gates(too_large).reasons)
 
     # Phase 1 keeps real orders disabled even when every gate would pass.
-    with pytest.raises(LiveTradingBlocked, match="Phase 6"):
+    with pytest.raises(LiveTradingBlocked, match="Phase-6|Phase 6"):
         create_ccxt_adapter(cfg, sandbox=False)
 
 

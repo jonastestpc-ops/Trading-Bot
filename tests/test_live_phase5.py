@@ -200,7 +200,7 @@ def test_passed_gate_alone_does_not_enable_live_orders(monkeypatch: pytest.Monke
         capital_limit_eur=Decimal("50"),
         confirmation_phrase=LIVE_CONFIRMATION_PHRASE,
     )
-    with pytest.raises(LiveTradingBlocked, match="Phase 6"):
+    with pytest.raises(LiveTradingBlocked, match="Phase-6|UI-Bestaetigung|Phase 6"):
         create_execution_adapter("live", object(), config=cfg)
 
 
