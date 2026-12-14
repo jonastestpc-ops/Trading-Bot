@@ -158,7 +158,7 @@ def create_execution_adapter(
             detail = "; ".join(result.reasons)
             raise LiveTradingBlocked(f"{prefix}Start verweigert: {detail}")
         raise LiveTradingBlocked(
-            prefix + "Echte Live-Orders bleiben bis Phase 6 deaktiviert (Phase 1)."
+            prefix + "Echte Live-Orders bleiben gesperrt: pro Order ist eine UI-Bestaetigung erforderlich."
         )
 
     if mode == "sandbox":

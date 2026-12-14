@@ -551,7 +551,7 @@ def create_ccxt_adapter(
         raise LiveTradingBlocked(f"{prefix}Start verweigert: {detail}".strip())
     if mode == "live":
         raise LiveTradingBlocked(
-            live_prefix + "Echte Live-Orders bleiben bis Phase 6 deaktiviert (Phase 1)."
+            live_prefix + "Live-Pilot ist nicht aktiviert. Nur eine explizite Phase-6-Bestaetigung je Order ist erlaubt."
         )
     if require_guard and guard is None:
         raise LiveTradingBlocked("Eine unabhängige Risiko-Schicht ist erforderlich.")
