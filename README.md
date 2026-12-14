@@ -10,6 +10,7 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - **Phase 3 hat eine unabhängige Risiko-Schicht und einen Not-Aus ergänzt. Paper bleibt Standard.**
 - **Phase 4 erlaubt nur lesende Sandbox-Prüfung und Order-Vorschau. Kein Testnet-Orderversand.**
 - **Phase 5 ergänzt ein sehr strenges, gespeichertes Freigabe-Gate. Es allein erlaubt keine Live-Orders.**
+- **Phase 6: kleiner Live-Pilot vorbereitet. Standardmäßig gesperrt; nur Limit-Orders, per-Order-Bestätigung, Kraken, 50 EUR.**
 - **Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung.**
 - Ergebnisse sind unsicher und **garantieren keine Gewinne**.
 - Das Projekt ist **keine Finanzberatung**.
@@ -115,6 +116,21 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
   Adapter weiterhin mit `Phase 6`.
 - Es gibt weiterhin keine Live-Schaltfläche und keine API-Key-Felder im Dashboard. Ein bestandenes
   Gate ist **kein Gewinnversprechen** und kein Nachweis für reale Boersenfillings.
+
+## Live-Pilot: Status nach Phase 6
+
+- Phase 6 vorbereitet einen **kleinen, maximal 50 EUR begrenzten** Live-Pfad für Kraken.
+- Live ist standardmäßig gesperrt. Aktivierung verlangt `LIVE_TRADING_ENABLED=true`, die exakte
+  Prozess-Phrase `ICH BESTÄTIGE LIVE-HANDEL MIT ECHTEM GELD`, ein bestandenes Phase-5-Gate,
+  die vorhandene Risiko-Schicht und einen inaktiven Not-Aus.
+- Die UI enthält keine API-Key-/Secret-Felder. API-Credentials werden ausschließlich aus `.env`
+  gelesen und müssen trade-only sein. IP-Whitelist wird empfohlen.
+- Phase 6 erlaubt zunächst **nur Limit-Orders**. Jede Order benötigt zusätzlich die exakte
+  Live-Phrase erneut sowie eine eigene Checkbox-Bestätigung.
+- Der Live-Pilot sendet in der aktuellen Phase noch keine echte Order. Die UI prüft die Gates,
+  erzeugt aber absichtlich keinen Exchange-Client und ruft keine `createLimitOrder`-Methode auf.
+- Ein bestehendes Schutz-Stopp-System und die Phase-2-Recovery-/Reconciliation-Regeln bleiben
+  verpflichtend. Fehlende Daten, Kill-Dateien oder unvollständige Gates führen zu Blockade.
 
 ## Schnellstart (Windows, ohne PowerShell)
 

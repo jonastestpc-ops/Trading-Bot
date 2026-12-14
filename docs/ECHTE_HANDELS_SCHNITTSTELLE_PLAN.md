@@ -51,6 +51,16 @@
    - Konkrete Adapter je Broker (z. B. Sandbox zuerst)
    - Einheitliche Fehlerbehandlung + Retry-Policy mit Backoff (nur für sichere/idempotente Operationen)
 
+## Phase 6: Live-Pilot (vorbereitet, keine echte Order)
+
+- Live-Default: Kraken; Sandbox bleibt nur Binance-Testnet.
+- Minimaler Pilot: maximal 50 EUR Gesamtkapitallimit; nur Limit-Orders.
+- Prozess-Aktivierung verlangt `LIVE_TRADING_ENABLED=true`, exakte Live-Phrase und bestandenes Phase-5-Gate.
+- Jede einzelne Live-Limit-Order verlangt dieselbe exakte Live-Phrase erneut und eine separate UI-Checkbox.
+- API-Credentials kommen nur aus `.env`, trade-only, niemals Abheben; IP-Whitelist empfohlen.
+- Risiko-Schicht, Not-Aus, Status-first-Recovery, Reconciliation und Schutz-Stops bleiben Pflicht.
+- Der aktuelle Pilot sendet absichtlich keine echte Order; Exchange-Erzeugung und `createLimitOrder` erfolgen erst nach separater Live-Implementierungsfreigabe.
+
 ## Phase 5: Freigabe-Gate (sehr streng)
 
 - Nur chronologischer Out-of-Sample-Lauf: mindestens 60 Trainingszeilen und 100 OOS-Zeilen.

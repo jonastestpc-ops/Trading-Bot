@@ -89,6 +89,17 @@
   zukuenftige Gewinne und keine Finanzberatung. Reale Gebuehren, Spreads, Slippage und Steuern
   koennen abweichen.
 
+## Status nach Phase 6 (Live-Pilot vorbereitet)
+
+- Phase 6 ist als kleiner Kraken-Live-Pilot vorbereitet, aber noch ohne echten Orderversand.
+- Die UI enthält keine Live-Schaltfläche ohne `LIVE_TRADING_ENABLED=true` und keine API-Key-/Secret-Felder.
+- Eine echte Live-Order müsste Prozess-Phrase, exakte pro-Order-Phrase, Checkbox, bestandenes Phase-5-Gate,
+  Risiko-Schicht, 50-EUR-Kapitalgrenze und inaktiven Not-Aus erfüllen. Keine dieser Bedingungen darf umgangen werden.
+- Nur Limit-Orders sind vorgesehen; Market-Orders sind nicht freigegeben.
+- Der bestehende Adapter ist in der Live-Fabrik weiterhin blockiert, bis ein separater Aktivierungspfad
+  konsistent implementiert und geprüft ist. Schutz-Stops, Reconciliation und Recovery bleiben Pflicht.
+- Auch nach Aktivierung gibt es keine Gewinn-Garantie und keinen Nachweis realer Fill-/Slippage-/Fee-Bedingungen.
+
 ## Wichtige Einschränkungen
 
 - **Nur Paper-Trading/Simulation**: keine echten Orders. Phase 4 erlaubt optional eine lesende
