@@ -46,6 +46,17 @@ class FakeExchange:
             },
         }
         self.has = {}
+        self.markets = {
+            "BTC/USDT": {
+                "symbol": "BTC/USDT",
+                "active": True,
+                "precision": {"amount": 6, "price": 2},
+                "limits": {"amount": {"min": 0.0001}, "cost": {"min": 1}},
+            }
+        }
+
+    def market(self, symbol):
+        return self.markets.get(symbol)
 
     def setSandboxMode(self, enabled):
         self.sandbox = enabled

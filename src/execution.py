@@ -31,6 +31,9 @@ class ExecutionOrder:
     strategy: str
     reason: str
     signal_time: str | None = None
+    # Optional market reference used by live adapters for the slippage cap.
+    # Paper trading ignores it; existing callers do not need to set it.
+    reference_price: Decimal | None = None
 
 
 class ExecutionAdapter(Protocol):
@@ -135,6 +138,8 @@ def create_execution_adapter(
     *,
     config: Any | None = None,
     guard: Any | None = None,
+    local_positions_provider: Any | None = None,
+    alert: Any | None = None,
 ) -> ExecutionAdapter:
     """Return an adapter. Paper is the default; live is gated and opt-in."""
     if mode == "paper":
@@ -160,6 +165,12 @@ def create_execution_adapter(
         # Imported lazily so paper mode never depends on exchange libraries.
         from .live.adapter import create_ccxt_adapter
 
-        return create_ccxt_adapter(config, guard=guard, sandbox=True)
+        return create_ccxt_adapter(
+            config,
+            guard=guard,
+            sandbox=True,
+            local_positions_provider=local_positions_provider,
+            alert=alert,
+        )
 
     raise ValueError("Nur die Modi paper, sandbox und live sind definiert.")
