@@ -12,11 +12,12 @@
   Start wird daher sicherheitshalber abgelehnt.
 - Die Live-Gates verlangen `LIVE_TRADING_ENABLED=true`, die exakte manuelle Bestaetigung,
   ein bestandenes Phase-5-Gate und ein positives Kapitallimit (Startwert 50 EUR). Das Phase-5-Gate
-  ist heute bewusst **nicht bestanden**.
+  wird jetzt aus dem gespeicherten OOS-Bericht gelesen; ohne Bericht bleibt es **nicht bestanden**.
 - API-Schluessel kommen nur aus `.env`, werden nie in Konfigurationsobjekte aufgenommen und in
   Fehlermeldungen maskiert. Nur Handelserlaubnis, keine Abhebungsrechte; keine Seed-Phrase und kein
   Private Key. IP-Whitelist wird in der README dokumentiert, falls die Boerse sie anbietet.
-- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten und kein Freigabe-Gate.
+- Ein Nachweis über positive Rendite nach Kosten fehlt weiterhin. Das Phase-5-Gate bewertet jetzt
+  einen chronologischen OOS-Lauf (siehe unten), ist aber kein Gewinnversprechen.
   Eine unabhängige Live-Risiko-Schicht wurde in Phase 3 ergänzt (siehe unten).
 
 ## Status nach Phase 2 (Order-Robustheit)
@@ -70,6 +71,23 @@
   der Anzeige; sie ist kein Boersenangebot und ersetzt keine echte Kostenrechnung.
 - Die Prüfung wurde mit Exchange-Doubles getestet. Ein echter Testnet-Zugriff mit trade-only
   Keys, IP-Whitelist und anschließendem Key-Rotation muss bewusst separat durchgeführt werden.
+
+## Status nach Phase 5 (Freigabe-Gate)
+
+- Das Gate ist bewusst sehr streng: nur chronologischer Out-of-Sample-Test mit mindestens
+  60 Trainingszeilen und 100 OOS-Zeilen, mindestens 100 abgeschlossenen Verkaufs-Trades,
+  Netto-PnL nach Kosten > 0, maximal 10 % Drawdown, Profit Factor >= 1,3 und Sharpe >= 0,5.
+- Parameter müssen vor dem Test fixiert sein, die Ausfuehrung erfolgt erst im naechsten Bar,
+  Gebuehren und Slippage müssen gebucht sein. Fehlende Daten bedeuten immer „nicht bestanden“.
+- Die Auswertung laeuft in einer temporaeren Datenbank. Das historische Paper-Konto wird nicht
+  veraendert; nur der Bericht wird in `release_gate_reports` gespeichert.
+- `src/live/gates.py` liest ausschliesslich den neuesten gespeicherten Bericht. Es gibt keinen
+  manuellen Override und keine Umgebungsvariable, die ein bestandenes Gate erzwingt.
+- Die UI zeigt Kriterien und letzten Bericht und erlaubt nur eine explizite Auswertung. Ein
+  bestandenes Gate erlaubt weiterhin **keine** Live-Orders; diese bleiben bis Phase 6 gesperrt.
+- Auch ein bestandenes Gate ist kein Beweis fuer reale Boersenfillings, keine Garantie fuer
+  zukuenftige Gewinne und keine Finanzberatung. Reale Gebuehren, Spreads, Slippage und Steuern
+  koennen abweichen.
 
 ## Wichtige Einschränkungen
 

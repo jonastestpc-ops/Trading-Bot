@@ -9,6 +9,7 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - **Phase 1 hat nur die Architektur fuer einen spaeteren Live-Betrieb geschaffen. Keine echten Live-Orders.**
 - **Phase 3 hat eine unabhängige Risiko-Schicht und einen Not-Aus ergänzt. Paper bleibt Standard.**
 - **Phase 4 erlaubt nur lesende Sandbox-Prüfung und Order-Vorschau. Kein Testnet-Orderversand.**
+- **Phase 5 ergänzt ein sehr strenges, gespeichertes Freigabe-Gate. Es allein erlaubt keine Live-Orders.**
 - **Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung.**
 - Ergebnisse sind unsicher und **garantieren keine Gewinne**.
 - Das Projekt ist **keine Finanzberatung**.
@@ -94,6 +95,26 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - Tests decken Modus-Trennung, read-only Gates, ausschliesslich lesende Exchange-Aufrufe,
   fehlgeschlagene Daten, Vorschau und das Dashboard ab. Auch diese Exchange-Doubles sind
   **kein Nachweis für reale Boersenfillings**.
+
+## Freigabe-Gate: Status nach Phase 5
+
+- Das Gate ist **sehr streng** und bewertet ausschliesslich einen chronologischen
+  Out-of-Sample-Lauf: mindestens 60 Trainingszeilen und 100 OOS-Zeilen, mindestens
+  100 abgeschlossene Verkaufs-Trades, Netto-PnL nach Gebühren/Slippage > 0, maximal
+  10 % Drawdown, Profit Factor >= 1,3 und Sharpe >= 0,5.
+- Parameter müssen vor dem Test fixiert sein, die Ausführung erfolgt erst im nächsten Bar,
+  Gebühren und Slippage müssen gebucht sein. Fehlende oder ungueltige Daten sperren das Gate.
+- Die Auswertung läuft in einer **temporären Datenbank** und verändert das historische
+  Paper-Konto nicht. Der Bericht wird in SQLite gespeichert (`release_gate_reports`);
+  `src/live/gates.py` liest ausschliesslich diesen Bericht. Es gibt **kein manuelles Override**.
+- Im Tab **Historischer Backtest → 3. Start & Kontrolle** zeigt das Panel **Freigabe-Gate (Phase 5)**
+  die Kriterien und den letzten Bericht. Die Auswertung muss explizit per Button ausgelöst werden;
+  eine Bestätigung stellt sicher, dass die Parameter vor dem OOS-Test fixiert wurden.
+- Ein bestandenes Gate ist **notwendig, aber nicht hinreichend**: Live-Orders bleiben bis Phase 6
+  hart deaktiviert. Auch mit `LIVE_TRADING_ENABLED=true` und korrekter Bestätigung blockiert der
+  Adapter weiterhin mit `Phase 6`.
+- Es gibt weiterhin keine Live-Schaltfläche und keine API-Key-Felder im Dashboard. Ein bestandenes
+  Gate ist **kein Gewinnversprechen** und kein Nachweis für reale Boersenfillings.
 
 ## Schnellstart (Windows, ohne PowerShell)
 
@@ -198,11 +219,13 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |- ui_crypto.py (Krypto-Radar, Mehrcoin-Backtest, Live-Paper-Panel)
 |  |- ui_risk.py (immer sichtbarer Not-Aus und phrase-geschützte Freigabe)
 |  |- ui_sandbox.py (read-only Sandbox-Prüfung und Order-Vorschau)
+|  |- ui_release_gate.py (Phase-5-Bericht und isolierte OOS-Auswertung)
 |  |- execution.py (getrenntes Adapter-Interface; Paper ist Standard)
 |  |- live/ (Gates, Config, geschützter ccxt-Adapter; keine Wallet)
 |  |  |- config.py (Konfiguration ohne Secrets)
 |  |  |- gates.py (Start-Gates fuer Sandbox/Live)
-|  |  |- release_gate.py (Phase-5-Platzhalter: nicht bestanden)
+|  |  |- release_gate.py (sehr strenge OOS-Kriterien, kein Orderversand)
+|  |  |- release_gate_store.py (SQLite-Bericht, rein lesend fuer die Start-Gates)
 |  |  |- adapter.py (generischer ccxt-Adapter, Maskierung, Live-Orders gesperrt)
 |  |  |- order_lifecycle.py (Idempotenz und Statusverlauf)
 |  |  |- order_validation.py (Lot-Size, Precision, Min-Notional, Slippage-Cap)
