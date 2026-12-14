@@ -1,0 +1,144 @@
+# KI-gestuetztes Paper-Trading-Dashboard (nur Simulation)
+
+Dieses Projekt ist ein lokal laufendes Lern- und Experimentierprojekt fuer ein Paper-Trading-Dashboard.
+Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal geladener Kursdaten.
+
+## Wichtiger Hinweis
+
+- **Nur Simulation / Paper-Trading. Keine echten Trades.**
+- **Keine Broker- oder Boersenverbindung.**
+- **Keine echten API-Schluessel, keine Zugangsdaten.**
+- Ergebnisse sind unsicher und **garantieren keine Gewinne**.
+- Das Projekt ist **keine Finanzberatung**.
+
+## Schnellstart (Windows, ohne PowerShell)
+
+Im Projektordner per Doppelklick:
+
+1. `1_START_Dashboard.bat` (startet Dashboard und oeffnet Browser)
+2. `2_OEFFNEN_Dashboard.bat` (oeffnet nur die URL, falls schon gestartet)
+3. `3_STOPPEN_Dashboard.bat` (stoppt den lokalen Dashboard-Prozess auf Port 8501)
+
+Dashboard-URL: `http://127.0.0.1:8501`
+
+## Start im UI (3 Schritte)
+
+1. In der Sidebar **Daten laden / aktualisieren** klicken (Beispieldaten sind Standard).
+2. Im Tab **Einstellungen** Strategie/Risiko pruefen und den Sicherheits-Haken setzen.
+3. Oben auf **Start** klicken. **Pause/Fortsetzen** hält den Lauf an einer Kurszeile an; **Stop** beendet ihn nach der aktuellen Zeile.
+
+## Was die App kann
+
+- CSV-Kursdaten laden und validieren
+- Optionale oeffentliche Kursquelle ohne API-Key versuchen (nur wenn erreichbar)
+- Virtuelles Portfolio verwalten (Einzahlung, Auszahlung, Reset mit Bestaetigung)
+- Strategien simulieren: Buy & Hold, SMA-Crossover, einfache ML-Klassifikation
+- Backtest mit Gebuehren/Slippage und ohne Look-ahead-Bias (naechster Open/Close)
+- Ziel- und Risikoregeln (z. B. Ziel erreicht -> keine neuen Kaeufe, Verlustlimits)
+- Kennzahlen, Charts, Trade-Log, Ereignis-Log und CSV-Export
+- Neuer **Krypto-Radar**: Top 20/50/100 nach Marktkapitalisierung scannen, technische Indikatoren und 7-Tage-ML-Prognosen sortieren, plus chronologischer historischer Holdout
+- Neuer **Live-Paper-Bot**: öffentlicher Binance-Spotkurs, virtuelles Mehrcoin-Konto, laufende Positions-/Trade-Anzeige sowie Start/Pause/Stop; keine Börsenorders oder Zugangsdaten
+- Neuer **Mehrcoin-Paper-Backtest**: bis zu 730 Tage, liquide Top-Coins, Stop-Loss, 1%-Risikobudget je Trade, höchstens 3 offene Positionen sowie Tages-/Drawdown-Kill-Switch; separate lokale Paper-Protokolle und CSV-Export
+- Mindest-Bargeldreserve, begrenzte Gebühren/Slippage und sichere Wiederholung nach bestätigtem Reset
+- Getrennte Ausführungsschnittstelle mit ausschließlich lokalem Paper-Adapter; Wallet-/Live-Ausführung ist gesperrt
+
+## Krypto-Paper, Radar und Backtests
+
+Die **Startseite** zeigt das virtuelle Krypto-Portfolio; im Tab **Live-Paper** findest du laufende Kurse, gehaltene Positionen, Stopps und ein nachvollziehbares Kauf-/Verkaufsprotokoll. Die Kurse kommen über öffentliche, schreibgeschützte Binance-Spot-Marktdaten. Streamlit aktualisiert die Ansicht alle 15 Sekunden; der Bot fragt Preise standardmäßig alle 30 Sekunden ab. Es gibt keine API-Schlüssel, Wallet- oder Orderverbindung. Der Lauf kann nach einem App-Neustart manuell fortgesetzt werden.
+
+Im Tab **Krypto-Radar** kannst du Top 20, 50 oder 100 nach Marktkapitalisierung scannen. Die Rangliste zeigt liquide Nicht-Stablecoin-Märkte mit Kurs-/Marktdaten, RSI, MACD, gleitenden Durchschnitten, annualisierter 20-Tage-Volatilität, einer Logistic-Regression-Prognose für die nächsten 7 Tage und einer chronologischen Holdout-Trefferquote. Der separate Mehrcoin-Paper-Backtest nutzt eine feste technische Strategie, einen 1%-Risikobudget-Ansatz, Stops und Verlustlimits. Preise und Gebühren sind USDT, keine EUR-Steuerwerte. Details: `docs/KRYPTO_RADAR.md`, `docs/KRYPTO_PAPER_BACKTEST.md` und `docs/KRYPTO_LIVE_PAPER.md`.
+
+Der Radar verwendet ausschließlich öffentliche GET-Marktdaten (CoinPaprika für Universe/Marktkapitalisierung, Binance-Public-Spotdaten für OHLCV). Es gibt keine API-Schlüssel, Wallet- oder Orderverbindung. Märkte ohne eindeutiges handelbares Binance-USDT-Paar oder mit zu wenig Historie werden mit einem Status statt mit einer erfundenen Prognose angezeigt.
+
+## Voraussetzungen
+
+- Windows/macOS/Linux
+- Python 3.11+ (getestet lokal mit Python 3.14 + `.venv`)
+
+## Manuelle Installation
+
+```bash
+python -m venv .venv
+```
+
+Windows:
+```bash
+.venv\Scripts\activate
+```
+
+macOS/Linux:
+```bash
+source .venv/bin/activate
+```
+
+Dann:
+```bash
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+## Manueller Start
+
+```bash
+streamlit run src/app.py
+```
+
+## Tests ausfuehren
+
+Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
+```powershell
+.\.venv\Scripts\python -m pytest -q --basetemp=.tmp_pytest -p no:cacheprovider
+```
+
+## Projektstruktur
+
+```text
+.
+|- 1_START_Dashboard.bat
+|- 2_OEFFNEN_Dashboard.bat
+|- 3_STOPPEN_Dashboard.bat
+|- dashboard_process.ps1 (sicherer Projektprozess-Start/Stop)
+|- README.md
+|- requirements.txt
+|- pytest.ini
+|- .streamlit/
+|  `- config.toml
+|- data/
+|  `- sample_prices.csv
+|- docs/
+|- src/
+|  |- app.py (Einstieg: Tabs + Orchestrierung)
+|  |- ui_common.py (gemeinsame UI-Helfer, Konstanten, Datenladen)
+|  |- ui_historical.py (Historischer Backtest: Daten/Strategie/Start/Ergebnis)
+|  |- ui_crypto.py (Krypto-Radar, Mehrcoin-Backtest, Live-Paper-Panel)
+|  |- execution.py (nur Paper-Ausführung; Live-Modus gesperrt)
+|  |- simulation_control.py
+|  |- backtest.py
+|  |- data_sources.py
+|  |- data_validation.py
+|  |- db.py
+|  |- features.py
+|  |- crypto_market_data.py (öffentliche, schreibgeschützte Marktdaten)
+|  |- crypto_indicators.py (RSI, MACD, MAs, Volatilität)
+|  |- crypto_ml.py (7-Tage-Prognose und chronologischer Holdout)
+|  |- crypto_scanner.py (Top-Markt-Cap-Rangliste)
+|  |- crypto_paper.py (Mehrcoin-Simulation, Positionsgrößen, Stops, Kill-Switch, lokales Audit-Log)
+|  |- crypto_paper_live.py (laufendes virtuelles Konto, öffentliche Kursabfrage, Start/Pause/Stop)
+|  |- metrics.py
+|  |- ml_model.py
+|  |- portfolio.py
+|  |- risk_rules.py
+|  |- strategies.py
+|  `- utils.py
+`- tests/
+```
+
+## Bekannte Grenzen
+
+- Oeffentliche Datenquellen koennen verzoegert, limitiert oder nicht erreichbar sein.
+- Simulationen vereinfachen reale Maerkte (Liquiditaet, Spreads, Teilfuellungen, News etc.).
+- ML-Signale sind einfache Lernmodelle und keine verlaesslichen Prognosen.
+- Alte historische Kursdaten können offline simuliert werden; das Kursalter wird angezeigt, blockiert Backtests aber nicht.
+- Ein neuer Lauf verlangt nach dem ersten Backtest einen bestätigten Kontoreset, damit Zeitreihen nicht vermischt werden.
+
+Weitere Details: `docs/EINSCHRAENKUNGEN_UND_ANNAHMEN.md` und `docs/ECHTE_HANDELS_SCHNITTSTELLE_PLAN.md`.
