@@ -17,3 +17,15 @@ exports/
 .tmp_*
 .agents/
 *.log
+
+# Secrets: never commit real values. .env.example is the only allowed template.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.token
+tokens.json
+secrets.*
+!secrets.example.*

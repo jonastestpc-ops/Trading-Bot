@@ -27,6 +27,12 @@ class LiveConfig:
     confirmation_phrase: str | None = None
     request_timeout_ms: int = 10_000
     enable_rate_limit: bool = True
+    quote_currency: str = "USDT"
+    max_slippage_pct: Decimal = Decimal("0.005")
+    protective_stop_pct: Decimal = Decimal("0.02")
+    max_order_attempts: int = 3
+    retry_base_delay_seconds: float = 0.1
+    min_request_interval_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "mode", str(self.mode).strip().lower())
@@ -44,6 +50,23 @@ class LiveConfig:
 
         if not 1_000 <= int(self.request_timeout_ms) <= 60_000:
             raise ValueError("Der API-Timeout muss zwischen 1000 und 60000 ms liegen.")
+
+        slippage = Decimal(str(self.max_slippage_pct))
+        if not slippage.is_finite() or not (0 <= slippage < Decimal("0.05")):
+            raise ValueError("Die maximale Slippage muss zwischen 0 und 5 % liegen.")
+        object.__setattr__(self, "max_slippage_pct", slippage)
+
+        stop_pct = Decimal(str(self.protective_stop_pct))
+        if not stop_pct.is_finite() or not (Decimal("0") < stop_pct < Decimal("0.5")):
+            raise ValueError("Der Schutz-Stopp muss zwischen 0 und 50 % liegen.")
+        object.__setattr__(self, "protective_stop_pct", stop_pct)
+
+        if not 1 <= int(self.max_order_attempts) <= 5:
+            raise ValueError("Die Anzahl der Order-Versuche muss zwischen 1 und 5 liegen.")
+        if float(self.retry_base_delay_seconds) < 0:
+            raise ValueError("Die Retry-Verzoegerung darf nicht negativ sein.")
+        if float(self.min_request_interval_seconds) < 0:
+            raise ValueError("Das minimale Anfrageintervall darf nicht negativ sein.")
 
 
 def load_live_config(*, mode: str = "live") -> LiveConfig:
@@ -68,10 +91,34 @@ def load_live_config(*, mode: str = "live") -> LiveConfig:
     except ValueError as exc:
         raise ValueError("EXCHANGE_TIMEOUT_MS muss eine ganze Zahl sein.") from exc
 
+    def decimal_env(name: str, default: Decimal) -> Decimal:
+        raw = os.getenv(name)
+        if not raw:
+            return default
+        try:
+            return Decimal(raw)
+        except InvalidOperation as exc:
+            raise ValueError(f"{name} muss eine gueltige Zahl sein.") from exc
+
+    def float_env(name: str, default: float) -> float:
+        raw = os.getenv(name)
+        if not raw:
+            return default
+        try:
+            return float(raw)
+        except ValueError as exc:
+            raise ValueError(f"{name} muss eine Zahl sein.") from exc
+
     return LiveConfig(
         mode=mode,
         exchange_id=os.getenv(exchange_env, default_exchange),
         sandbox=(mode == "sandbox"),
         capital_limit_eur=capital,
         request_timeout_ms=timeout_ms,
+        quote_currency=os.getenv("LIVE_QUOTE_CURRENCY", "USDT").upper(),
+        max_slippage_pct=decimal_env("LIVE_MAX_SLIPPAGE_PCT", Decimal("0.005")),
+        protective_stop_pct=decimal_env("LIVE_PROTECTIVE_STOP_PCT", Decimal("0.02")),
+        max_order_attempts=int(os.getenv("LIVE_MAX_ORDER_ATTEMPTS", "3")),
+        retry_base_delay_seconds=float_env("LIVE_RETRY_BASE_DELAY_SECONDS", 0.1),
+        min_request_interval_seconds=float_env("LIVE_MIN_REQUEST_INTERVAL_SECONDS", 0.0),
     )
