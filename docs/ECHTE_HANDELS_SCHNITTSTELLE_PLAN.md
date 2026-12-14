@@ -1,6 +1,6 @@
 # Future Wallet Trading Interface (Live Disabled)
 
-> **Status after Phase 2:** Paper remains the default and unchanged. `src/execution.py` defines the full execution boundary; `src/live/` contains guarded, idempotent ccxt order handling with lifecycle tracking, market-rule validation, retry/backoff, reconciliation and exchange-side protective stops. Sandbox/testnet access is possible only with an exchange that reports a real testnet endpoint; Kraken does not in ccxt. **Live orders are still disabled until Phase 6.**
+> **Status after Phase 3:** Paper remains the default and unchanged. `src/execution.py` defines the full execution boundary; `src/live/` contains guarded, idempotent ccxt order handling with lifecycle tracking, market-rule validation, retry/backoff, reconciliation and exchange-side protective stops. A separate deterministic risk layer (`src/live/risk.py`) can block every adapter order, and a dual-path file kill switch (`src/live/kill_switch.py`) is wired into both the adapter and the always-visible dashboard control. Sandbox/testnet access is possible only with an exchange that reports a real testnet endpoint; Kraken does not in ccxt. **Live orders are still disabled until Phase 6.**
 
 ## Prepared adapter status
 
@@ -57,6 +57,7 @@
 - Keine Felder für API-Key/Secret in der UI (nur `.env`, nie Code/DB/Logs)
 - Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung
 - Kein bestandenes Freigabe-Gate und kein Profit-Nachweis
+- Kein automatisches Stornieren offener Boersenorders beim Not-Aus (nur Stopp neuer Orders)
 
 ## Security references
 

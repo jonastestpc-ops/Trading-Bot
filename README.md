@@ -7,6 +7,7 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 
 - **Standard ist und bleibt Paper-Trading / Simulation.**
 - **Phase 1 hat nur die Architektur fuer einen spaeteren Live-Betrieb geschaffen. Keine echten Live-Orders.**
+- **Phase 3 hat eine unabhängige Risiko-Schicht und einen Not-Aus ergänzt. Paper bleibt Standard.**
 - **Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung.**
 - Ergebnisse sind unsicher und **garantieren keine Gewinne**.
 - Das Projekt ist **keine Finanzberatung**.
@@ -49,6 +50,30 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - Die Tests simulieren Timeout, Teilfuellung, Ablehnung, doppelten Aufruf,
   Verbindungsabbruch mitten in der Order, Regelverstoesse, Retry-Backoff und Reconciliation.
   Das ist kein Nachweis fuer reale Boersenfillings; echte Tests folgen erst in Phase 6.
+
+## Unabhängige Risiko-Schicht: Status nach Phase 3
+
+- `src/live/risk.py` ist deterministisch, importiert keine Boersen-Bibliothek und enthaelt keine
+  Zugangsdaten. Die KI-Schicht kann eine Order nicht direkt an die Boerse geben; jede Order muss
+  ueber den Adapter und damit durch `guard.authorize(order)`.
+- Konservative Startlimits: **max. 15 % pro Coin**, **max. 3 offene Positionen**,
+  **max. 1 % Risiko je Trade**, **3 % Tagesverlust**, **8 % Drawdown**,
+  **mind. 1 Mio. USD 24h-Volumen** und **max. 0,5 % Spread**.
+  Fehlende Marktwerte fuehren zum Blockieren, nicht zum Erlauben.
+- Kaeufe brauchen einen Stop-Preis unterhalb des Einstiegs; das 1 %-Risikobudget wird daraus
+  berechnet. Verkaeufe sind auf das Reduzieren vorhandener Positionen begrenzt.
+- `create_execution_adapter("sandbox", ...)` und `create_guarded_ccxt_adapter(...)` verlangen
+  jetzt eine Risiko-Schicht. Die Low-Level-Funktion `create_ccxt_adapter(...)` bleibt nur fuer die
+  Phase-1/2-Tests und darf nicht fuer spaeteren Live-Betrieb ohne Guard verwendet werden.
+- Der Not-Aus wirkt ueber **beide** Dateien `KILL` im Projektstamm und `data/LIVE_KILL`.
+  Jede vorhandene Datei blockiert sofort neue Orders – auch ohne Guard, direkt im Adapter.
+  Das gilt auch für boersenzeitige Schutz-Stopps. Beide Dateien sind gitignoriert und enthalten
+  keine Geheimnisse.
+- Im Dashboard ist der rote **NOT-AUS**-Knopf immer oben sichtbar. Die Freigabe erfordert den
+  exakten Satz **`ICH BESTÄTIGE DIE FREIGABE DER RISIKO-SCHICHT`**; ein Tippfehler bleibt wirkungslos.
+- Tests decken Allocation, 1 %-Risiko, Positionsanzahl, Volumen, Spread, Tagesverlust, Drawdown,
+  Reduzier-Regel, fehlende Daten, Guard-Blockade, Not-Aus und die UI-Freigabe ab.
+  Das ist weiterhin **kein Profit-Nachweis** und kein Test auf einer echten Boerse.
 
 ## Schnellstart (Windows, ohne PowerShell)
 
@@ -151,6 +176,7 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |- ui_common.py (gemeinsame UI-Helfer, Konstanten, Datenladen)
 |  |- ui_historical.py (Historischer Backtest: Daten/Strategie/Start/Ergebnis)
 |  |- ui_crypto.py (Krypto-Radar, Mehrcoin-Backtest, Live-Paper-Panel)
+|  |- ui_risk.py (immer sichtbarer Not-Aus und phrase-geschützte Freigabe)
 |  |- execution.py (getrenntes Adapter-Interface; Paper ist Standard)
 |  |- live/ (Phase 1: Gates, Config und ccxt-Sandbox-Adapter; keine Wallet)
 |  |  |- config.py (Konfiguration ohne Secrets)
@@ -161,7 +187,9 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |  |- order_validation.py (Lot-Size, Precision, Min-Notional, Slippage-Cap)
 |  |  |- retry.py (Backoff und Rate-Limit)
 |  |  |- reconciliation.py (Abgleich lokal gegen Boersensalden)
-|  |  `- stops.py (boersenzeitige Schutz-Stopps ueber ccxt)
+|  |  |- stops.py (boersenzeitige Schutz-Stopps ueber ccxt)
+|  |  |- risk.py (deterministische, unabhängige Live-Risiko-Schicht)
+|  |  `- kill_switch.py (beide Not-Aus-Pfade, exakter Reset-Satz)
 |  |- simulation_control.py
 |  |- backtest.py
 |  |- data_sources.py
@@ -188,6 +216,8 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 - Oeffentliche Datenquellen koennen verzoegert, limitiert oder nicht erreichbar sein.
 - Simulationen vereinfachen reale Maerkte (Liquiditaet, Spreads, Teilfuellungen, News etc.).
 - ML-Signale sind einfache Lernmodelle und keine verlaesslichen Prognosen.
+- Die Phase-3-Risiko-Schicht begrenzt Risiko, verhindert aber keine Verluste und beweist keine Rendite.
+  Sie ist nur wirksam, wenn der Adapter mit einem Guard erstellt wird; Live bleibt bis Phase 6 gesperrt.
 - Alte historische Kursdaten können offline simuliert werden; das Kursalter wird angezeigt, blockiert Backtests aber nicht.
 - Ein neuer Lauf verlangt nach dem ersten Backtest einen bestätigten Kontoreset, damit Zeitreihen nicht vermischt werden.
 - Die Live-Architektur ist Phase 1: keine echten Orders, kein Robustheits-, Kosten- oder Profitnachweis.

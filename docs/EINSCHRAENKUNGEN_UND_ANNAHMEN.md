@@ -16,8 +16,8 @@
 - API-Schluessel kommen nur aus `.env`, werden nie in Konfigurationsobjekte aufgenommen und in
   Fehlermeldungen maskiert. Nur Handelserlaubnis, keine Abhebungsrechte; keine Seed-Phrase und kein
   Private Key. IP-Whitelist wird in der README dokumentiert, falls die Boerse sie anbietet.
-- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten, keine unabhängige
-  Live-Risiko-Schicht und kein Freigabe-Gate.
+- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten und kein Freigabe-Gate.
+  Eine unabhängige Live-Risiko-Schicht wurde in Phase 3 ergänzt (siehe unten).
 
 ## Status nach Phase 2 (Order-Robustheit)
 
@@ -34,12 +34,35 @@
 - Reale Gebühren, Spread, Orderbuchtiefe, Teilfüllungen und Steuern sind weiterhin nicht
   vollständig modelliert; ein Profit-Nachweis nach Kosten fehlt weiterhin.
 
+## Status nach Phase 3 (unabhängige Risiko-Schicht und Not-Aus)
+
+- `src/live/risk.py` bewertet Orders ausschließlich aus übergebenen, einfachen Werten. Es importiert
+  keine Börse, liest keine Zugangsdaten und hat keinen versteckten Zustand. Die KI-Schicht kann eine
+  Order nur über den Adapter einreichen; dort wird `guard.authorize(order)` vor dem Senden gerufen.
+- Die genehmigten Startwerte sind 15 % pro Coin, 3 offene Positionen, 1 % Risiko je Trade,
+  3 % Tagesverlust, 8 % Drawdown, mindestens 1 Mio. USD 24h-Volumen und höchstens 0,5 % Spread.
+  Fehlende Marktwerte sperren die Order; sie werden nicht als „unbedenklich“ interpretiert.
+- Für Käufe ist ein Stop-Preis unterhalb des Einstiegs nötig. Ohne ihn wird nicht gerechnet und
+  nicht gesendet. Verkäufe dürfen nur bestehende Positionen reduzieren.
+- Der Not-Aus gilt für `KILL` im Projektstamm **und** `data/LIVE_KILL`. Einzelne vorhandene Datei
+  genügt. Auch Schutz-Stopps werden dann nicht mehr an die Börse gesendet. Die Freigabe verlangt
+  exakt `ICH BESTÄTIGE DIE FREIGABE DER RISIKO-SCHICHT`.
+- `create_execution_adapter("sandbox", ...)` und `create_guarded_ccxt_adapter(...)` verlangen einen
+  Guard. Die Low-Level-Fabrik `create_ccxt_adapter(...)` existiert weiter für Phase-1/2-Tests;
+  ohne Guard ist sie für eine spätere Live-Anbindung nicht zulässig.
+- Die Regeln begrenzen Risiko, garantieren aber keine Gewinne und ersetzen keine echte
+  Marktdatenprüfung. Sie wurden mit simulierten Zuständen getestet, nicht auf einer echten Börse.
+
 ## Wichtige Einschränkungen
 
 - **Nur Paper-Trading/Simulation**: keine echten Orders, keine Broker-Anbindung.
 - **Keine Gewinn-Garantie**: Ergebnisse sind hypothetisch und können stark abweichen.
 - **Keine Finanzberatung**: das Projekt dient nur Lernen/Experimentieren.
 - **Datenqualität bestimmt Ergebnis**: fehlende, verzögerte oder fehlerhafte Daten beeinflussen Signale und Simulation.
+- **Not-Aus stoppt neue Orders**, storniert aber keine bereits an einer Börse offenen Orders.
+  Das muss in einer späteren Phase separat geregelt werden.
+- **Risiko-Schicht ist nur so gut wie ihre Eingaben**: Equity, Stop-Preis, Volumen und Spread müssen
+  von der aufrufenden Schicht geliefert werden; fehlende Werte sperren Orders.
 - **Vereinfachtes Marktmodell**:
   - keine Teilfüllungen
   - kein Orderbuch/Spread-Modell außer einfacher Slippage-Annahme
