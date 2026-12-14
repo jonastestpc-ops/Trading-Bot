@@ -53,9 +53,28 @@
 - Die Regeln begrenzen Risiko, garantieren aber keine Gewinne und ersetzen keine echte
   Marktdatenprüfung. Sie wurden mit simulierten Zuständen getestet, nicht auf einer echten Börse.
 
+## Status nach Phase 4 (read-only Sandbox und Vorschau)
+
+- Die Modi bleiben getrennt: `paper` ist Standard, `sandbox` ist in Phase 4 ausschließlich lesend,
+  `live` bleibt bis Phase 6 gesperrt. Der Paper-Import lädt kein ccxt.
+- Die Sandbox-Prüfung ist nur nach explizitem Buttonaufruf erlaubt und verlangt
+  `SANDBOX_TRADING_ENABLED=true`, ein positives Kapitallimit und Binance-Testnet. Es gibt keine
+  Live-Schaltfläche, keine API-Key-Felder und keine Order-Versand-Funktion in der UI.
+- `src/live/sandbox.py` ruft nur `load_markets`, `fetch_ticker`, `fetch_balance`,
+  `fetch_open_orders` und optional `fetch_positions`. Es werden keine Orders erzeugt, storniert
+  oder geändert.
+- `src/live/market_data.py` baut aus generischen ccxt-Antworten `MarketSnapshot` und `RiskState`.
+  Fehlende Werte bleiben fehlend und die Risiko-Schicht blockiert. Tagesrealisiertes PnL und
+  Trade-Anzahl sind nicht verfügbar und werden nicht erfunden.
+- Die Order-Vorschau ist vollständig nebenwirkungsfrei. Die Gebührenannahme von 0,1 % dient nur
+  der Anzeige; sie ist kein Boersenangebot und ersetzt keine echte Kostenrechnung.
+- Die Prüfung wurde mit Exchange-Doubles getestet. Ein echter Testnet-Zugriff mit trade-only
+  Keys, IP-Whitelist und anschließendem Key-Rotation muss bewusst separat durchgeführt werden.
+
 ## Wichtige Einschränkungen
 
-- **Nur Paper-Trading/Simulation**: keine echten Orders, keine Broker-Anbindung.
+- **Nur Paper-Trading/Simulation**: keine echten Orders. Phase 4 erlaubt optional eine lesende
+  Binance-Testnet-Prüfung, aber keine Orderversendung.
 - **Keine Gewinn-Garantie**: Ergebnisse sind hypothetisch und können stark abweichen.
 - **Keine Finanzberatung**: das Projekt dient nur Lernen/Experimentieren.
 - **Datenqualität bestimmt Ergebnis**: fehlende, verzögerte oder fehlerhafte Daten beeinflussen Signale und Simulation.

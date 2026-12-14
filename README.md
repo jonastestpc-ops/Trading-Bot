@@ -8,6 +8,7 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - **Standard ist und bleibt Paper-Trading / Simulation.**
 - **Phase 1 hat nur die Architektur fuer einen spaeteren Live-Betrieb geschaffen. Keine echten Live-Orders.**
 - **Phase 3 hat eine unabhängige Risiko-Schicht und einen Not-Aus ergänzt. Paper bleibt Standard.**
+- **Phase 4 erlaubt nur lesende Sandbox-Prüfung und Order-Vorschau. Kein Testnet-Orderversand.**
 - **Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung.**
 - Ergebnisse sind unsicher und **garantieren keine Gewinne**.
 - Das Projekt ist **keine Finanzberatung**.
@@ -74,6 +75,25 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 - Tests decken Allocation, 1 %-Risiko, Positionsanzahl, Volumen, Spread, Tagesverlust, Drawdown,
   Reduzier-Regel, fehlende Daten, Guard-Blockade, Not-Aus und die UI-Freigabe ab.
   Das ist weiterhin **kein Profit-Nachweis** und kein Test auf einer echten Boerse.
+
+## Read-only Sandbox und Order-Vorschau: Status nach Phase 4
+
+- Die Umgebungen bleiben strikt getrennt: `paper` (Standard), `sandbox` (nur lesend), `live`
+  (weiter bis Phase 6 gesperrt). Ein Import der Paper-App laedt **kein** ccxt.
+- Im Dashboard gibt es **keine Live-Schaltfläche**, keine API-Key-Felder und keine
+  Bestätigungs-Checkbox für echten Handel. Der rote Not-Aus bleibt immer oben sichtbar.
+- Der Bereich **Sandbox & Order-Vorschau (read-only)** wird nur nach einem expliziten Buttonaufruf
+  aktiv. Er liest Marktliste, Ticker, Salden und offene Orders über generische ccxt-Methoden;
+  dann werden deterministic `MarketSnapshot`/`RiskState` fuer die Risiko-Schicht gebaut.
+- Für die read-only Prüfung ist nur Binance-Testnet freigegeben. Sie verlangt
+  `SANDBOX_TRADING_ENABLED=true` und ein positives Kapitallimit. Fehlende Salden oder Marktwerte
+  führen zum Blockieren, nicht zu einer angenommenen Freigabe.
+- Es werden **keine Orders gesendet, storniert oder geändert**. Die Order-Vorschau zeigt Symbol,
+  Seite, Menge, Limitpreis, geschätzten Wert, konservative Gebührenannahme (0,1 %), Stop-Preis
+  und die Entscheidung der Risiko-Schicht an.
+- Tests decken Modus-Trennung, read-only Gates, ausschliesslich lesende Exchange-Aufrufe,
+  fehlgeschlagene Daten, Vorschau und das Dashboard ab. Auch diese Exchange-Doubles sind
+  **kein Nachweis für reale Boersenfillings**.
 
 ## Schnellstart (Windows, ohne PowerShell)
 
@@ -177,8 +197,9 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |- ui_historical.py (Historischer Backtest: Daten/Strategie/Start/Ergebnis)
 |  |- ui_crypto.py (Krypto-Radar, Mehrcoin-Backtest, Live-Paper-Panel)
 |  |- ui_risk.py (immer sichtbarer Not-Aus und phrase-geschützte Freigabe)
+|  |- ui_sandbox.py (read-only Sandbox-Prüfung und Order-Vorschau)
 |  |- execution.py (getrenntes Adapter-Interface; Paper ist Standard)
-|  |- live/ (Phase 1: Gates, Config und ccxt-Sandbox-Adapter; keine Wallet)
+|  |- live/ (Gates, Config, geschützter ccxt-Adapter; keine Wallet)
 |  |  |- config.py (Konfiguration ohne Secrets)
 |  |  |- gates.py (Start-Gates fuer Sandbox/Live)
 |  |  |- release_gate.py (Phase-5-Platzhalter: nicht bestanden)
@@ -189,7 +210,11 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |  |- reconciliation.py (Abgleich lokal gegen Boersensalden)
 |  |  |- stops.py (boersenzeitige Schutz-Stopps ueber ccxt)
 |  |  |- risk.py (deterministische, unabhängige Live-Risiko-Schicht)
-|  |  `- kill_switch.py (beide Not-Aus-Pfade, exakter Reset-Satz)
+|  |  |- kill_switch.py (beide Not-Aus-Pfade, exakter Reset-Satz)
+|  |  |- market_data.py (ccxt-Daten zu RiskState/MarketSnapshot; kein ccxt-Import)
+|  |  |- sandbox_gates.py (read-only Sandbox-Freigabe aus .env)
+|  |  |- sandbox.py (ausschliesslich lesende Testnet-Prüfung, lazy importiert)
+|  |  `- preview.py (side-effect-freie Order-Vorschau)
 |  |- simulation_control.py
 |  |- backtest.py
 |  |- data_sources.py
