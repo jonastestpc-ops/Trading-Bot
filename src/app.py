@@ -56,6 +56,7 @@ from src.utils import fmt_money, fmt_pct, money, to_decimal
 
 
 
+from src.ui_risk import render_live_risk_bar
 from src.ui_common import (
     APP_TITLE, DB_PATH, SAMPLE_PATH, SAMPLE_DIR,
     selected_symbol, get_eur_per_usdt, euro, _render_price_chart,
@@ -213,6 +214,10 @@ def main() -> None:
     st.set_page_config(page_title=APP_TITLE, page_icon=":chart_with_upwards_trend:", layout="wide")
     init_app_state()
     inject_style(dark=bool(st.session_state.ui_dark_mode))
+
+    # Always rendered first: the emergency stop must remain reachable even if a
+    # later data/database section fails.
+    render_live_risk_bar()
 
     st.markdown("<div class='live-status' style='background:#0f3d37;color:#ecfdf5;border-color:#138a72'><p class='live-status-title'>PAPER-MODUS - KEINE ECHTEN ORDERS</p><p class='live-status-detail'>Simulation/Lernmodus. Es werden keine echten Kauf- oder Verkaufsaufträge gesendet.</p></div>", unsafe_allow_html=True)
 

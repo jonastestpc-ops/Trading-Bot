@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import replace
 from decimal import Decimal
 import os
+from pathlib import Path
 import re
 from typing import Any, Callable
 import uuid
@@ -19,6 +20,7 @@ from dotenv import load_dotenv
 from ..execution import ExecutionOrder, LiveTradingBlocked
 from .config import LiveConfig, load_live_config
 from .gates import evaluate_gates
+from .kill_switch import active_kill_paths, default_kill_paths
 from .order_lifecycle import (
     CANCELED,
     EXPIRED,
@@ -174,6 +176,7 @@ class CcxtExecutionAdapter:
         rate_limiter: RateLimiter | None = None,
         local_positions_provider: Callable[[], list[dict[str, Any]]] | None = None,
         alert: Callable[[str], None] | None = None,
+        kill_paths: tuple[Path, ...] | list[Path] | None = None,
     ) -> None:
         self._exchange = exchange
         self._config = config
@@ -191,6 +194,7 @@ class CcxtExecutionAdapter:
         self._stops: dict[str, list[dict[str, Any]]] = {}
         self._stop_covered: dict[str, Decimal] = {}
         self._stop_fallback: dict[str, str] = {}
+        self._kill_paths = tuple(kill_paths) if kill_paths is not None else default_kill_paths()
 
     def __repr__(self) -> str:  # never expose the exchange object in logs
         return (
@@ -231,6 +235,8 @@ class CcxtExecutionAdapter:
             self._alert(_masked_message(f"HANDELSSTOPP: {reason}"))
 
     def _ensure_trading_allowed(self) -> None:
+        if active_kill_paths(self._kill_paths):
+            raise LiveTradingBlocked("NOT-AUS aktiv: neue Orders sind blockiert.")
         if self._halted_reason is not None:
             raise LiveTradingBlocked(f"Handel ist gestoppt: {self._halted_reason}")
 
@@ -333,6 +339,13 @@ class CcxtExecutionAdapter:
         )
 
     def _maybe_place_stop(self, record: Any, rules: SymbolRules) -> None:
+        if active_kill_paths(self._kill_paths):
+            # A protective stop is still an exchange order. After a Not-Aus no
+            # new exchange order may be submitted, even if it reduces risk.
+            self._stop_fallback[record.client_order_id] = "NOT-AUS aktiv"
+            if self._alert is not None:
+                self._alert("Schutz-Stopp nach NOT-AUS nicht gesetzt.")
+            return
         if record.side != "buy" or record.filled_quantity <= 0:
             return
         covered = self._stop_covered.get(record.client_order_id, Decimal("0"))
@@ -505,8 +518,15 @@ def create_ccxt_adapter(
     retry_policy: RetryPolicy | None = None,
     rate_limiter: RateLimiter | None = None,
     reconcile_on_start: bool = True,
+    require_guard: bool = False,
+    kill_paths: tuple[Path, ...] | list[Path] | None = None,
 ) -> CcxtExecutionAdapter:
-    """Create a guarded adapter. Paper mode never calls this function."""
+    """Create an adapter. Paper mode never calls this function.
+
+    ``require_guard=True`` is the supported path for any future exchange use:
+    it refuses to run without an independent risk guard. The default is kept
+    only for the phase-1/2 low-level tests.
+    """
     mode = "sandbox" if sandbox else "live"
     cfg = config or load_live_config(mode=mode)
     if cfg.mode != mode or cfg.sandbox != sandbox:
@@ -522,6 +542,8 @@ def create_ccxt_adapter(
         raise LiveTradingBlocked(
             live_prefix + "Echte Live-Orders bleiben bis Phase 6 deaktiviert (Phase 1)."
         )
+    if require_guard and guard is None:
+        raise LiveTradingBlocked("Eine unabhängige Risiko-Schicht ist erforderlich.")
 
     exchange = _build_exchange(cfg, exchange_factory)
     adapter = CcxtExecutionAdapter(
@@ -532,10 +554,42 @@ def create_ccxt_adapter(
         rate_limiter=rate_limiter,
         local_positions_provider=local_positions_provider,
         alert=alert,
+        kill_paths=kill_paths,
     )
     if reconcile_on_start:
         adapter.reconcile()
     return adapter
+
+
+def create_guarded_ccxt_adapter(
+    config: LiveConfig | None = None,
+    *,
+    guard: Any,
+    sandbox: bool = False,
+    exchange_factory: ExchangeFactory | None = None,
+    local_positions_provider: Callable[[], list[dict[str, Any]]] | None = None,
+    alert: Callable[[str], None] | None = None,
+    retry_policy: RetryPolicy | None = None,
+    rate_limiter: RateLimiter | None = None,
+    reconcile_on_start: bool = True,
+    kill_paths: tuple[Path, ...] | list[Path] | None = None,
+) -> CcxtExecutionAdapter:
+    """Supported adapter factory: an independent risk guard is mandatory."""
+    if guard is None:
+        raise LiveTradingBlocked("Eine unabhängige Risiko-Schicht ist erforderlich.")
+    return create_ccxt_adapter(
+        config,
+        guard=guard,
+        sandbox=sandbox,
+        exchange_factory=exchange_factory,
+        local_positions_provider=local_positions_provider,
+        alert=alert,
+        retry_policy=retry_policy,
+        rate_limiter=rate_limiter,
+        reconcile_on_start=reconcile_on_start,
+        require_guard=True,
+        kill_paths=kill_paths,
+    )
 
 
 # Explicit name from the phase-1 requirements. It is the same guarded ccxt

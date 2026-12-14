@@ -165,12 +165,17 @@ def create_execution_adapter(
         # Imported lazily so paper mode never depends on exchange libraries.
         from .live.adapter import create_ccxt_adapter
 
+        # Phase 3: every exchange-backed order must pass the independent
+        # deterministic risk guard. The low-level factory remains for tests.
+        if guard is None:
+            raise LiveTradingBlocked("Eine unabhängige Risiko-Schicht ist erforderlich.")
         return create_ccxt_adapter(
             config,
             guard=guard,
             sandbox=True,
             local_positions_provider=local_positions_provider,
             alert=alert,
+            require_guard=True,
         )
 
     raise ValueError("Nur die Modi paper, sandbox und live sind definiert.")

@@ -29,3 +29,7 @@ exports/
 tokens.json
 secrets.*
 !secrets.example.*
+
+# Phase 3 emergency stop files: local state, never committed.
+KILL
+data/LIVE_KILL
