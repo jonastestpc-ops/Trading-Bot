@@ -5,11 +5,27 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
 
 ## Wichtiger Hinweis
 
-- **Nur Simulation / Paper-Trading. Keine echten Trades.**
-- **Keine Broker- oder Boersenverbindung.**
-- **Keine echten API-Schluessel, keine Zugangsdaten.**
+- **Standard ist und bleibt Paper-Trading / Simulation.**
+- **Phase 1 hat nur die Architektur fuer einen spaeteren Live-Betrieb geschaffen. Keine echten Live-Orders.**
+- **Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung.**
 - Ergebnisse sind unsicher und **garantieren keine Gewinne**.
 - Das Projekt ist **keine Finanzberatung**.
+
+## Live-Ausbau: Status nach Phase 1
+
+- Die Ausfuehrungsschnittstelle in `src/execution.py` wurde um `place_order`, `cancel_order`,
+  `get_order_status`, `get_open_orders`, `get_balances` und `get_positions` erweitert.
+- Der ccxt-Adapter liegt getrennt in `src/live/`; Paper-Module wurden nicht mit Live-Code vermischt.
+- **Kraken bleibt der Live-Default.** Kraken bietet in ccxt jedoch keinen Spot-Testnet-Endpunkt.
+  Sandbox ist daher nur mit einer Boerse erlaubt, die ein echtes Testnet meldet (z. B. Binance).
+- **Live-Orders sind in Phase 1 hart deaktiviert** und werden fruehestens in Phase 6 nach Freigabe
+  und ausdruecklicher Bestaetigung freigeschaltet.
+- Die Live-Gates pruefen: `LIVE_TRADING_ENABLED=true`, die manuelle Bestaetigung
+  `ICH BESTÄTIGE LIVE-HANDEL MIT ECHTEM GELD`, das Freigabe-Gate aus Phase 5 und ein gesetztes
+  Kapitallimit (Startwert 50 EUR). Das Freigabe-Gate ist heute noch nicht bestanden.
+- API-Schluessel werden ausschliesslich aus `.env` gelesen (Vorlage: `.env.example`).
+  Sie duerfen **nur handeln, nicht abheben**. Keine Seed-Phrase, kein Private Key.
+  Falls die Boerse IP-Whitelist anbietet: vor dem Start aktivieren. Schluessel werden in Fehlermeldungen maskiert.
 
 ## Schnellstart (Windows, ohne PowerShell)
 
@@ -40,7 +56,7 @@ Dashboard-URL: `http://127.0.0.1:8501`
 - Neuer **Live-Paper-Bot**: öffentlicher Binance-Spotkurs, virtuelles Mehrcoin-Konto, laufende Positions-/Trade-Anzeige sowie Start/Pause/Stop; keine Börsenorders oder Zugangsdaten
 - Neuer **Mehrcoin-Paper-Backtest**: bis zu 730 Tage, liquide Top-Coins, Stop-Loss, 1%-Risikobudget je Trade, höchstens 3 offene Positionen sowie Tages-/Drawdown-Kill-Switch; separate lokale Paper-Protokolle und CSV-Export
 - Mindest-Bargeldreserve, begrenzte Gebühren/Slippage und sichere Wiederholung nach bestätigtem Reset
-- Getrennte Ausführungsschnittstelle mit ausschließlich lokalem Paper-Adapter; Wallet-/Live-Ausführung ist gesperrt
+- Getrennte Ausführungsschnittstelle: Paper ist Standard, Sandbox-Adapter ist vorbereitet, Live-Orders bleiben bis Phase 6 gesperrt
 
 ## Krypto-Paper, Radar und Backtests
 
@@ -99,7 +115,8 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |- 3_STOPPEN_Dashboard.bat
 |- dashboard_process.ps1 (sicherer Projektprozess-Start/Stop)
 |- README.md
-|- requirements.txt
+|- .env.example (Vorlage ohne echte Werte; .env bleibt gitignoriert)
+|- requirements.txt (inkl. ccxt und python-dotenv)
 |- pytest.ini
 |- .streamlit/
 |  `- config.toml
@@ -111,7 +128,12 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |- ui_common.py (gemeinsame UI-Helfer, Konstanten, Datenladen)
 |  |- ui_historical.py (Historischer Backtest: Daten/Strategie/Start/Ergebnis)
 |  |- ui_crypto.py (Krypto-Radar, Mehrcoin-Backtest, Live-Paper-Panel)
-|  |- execution.py (nur Paper-Ausführung; Live-Modus gesperrt)
+|  |- execution.py (getrenntes Adapter-Interface; Paper ist Standard)
+|  |- live/ (Phase 1: Gates, Config und ccxt-Sandbox-Adapter; keine Wallet)
+|  |  |- config.py (Konfiguration ohne Secrets)
+|  |  |- gates.py (Start-Gates fuer Sandbox/Live)
+|  |  |- release_gate.py (Phase-5-Platzhalter: nicht bestanden)
+|  |  `- adapter.py (ccxt-Adapter, Maskierung, keine Live-Orders in Phase 1)
 |  |- simulation_control.py
 |  |- backtest.py
 |  |- data_sources.py
@@ -140,5 +162,7 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 - ML-Signale sind einfache Lernmodelle und keine verlaesslichen Prognosen.
 - Alte historische Kursdaten können offline simuliert werden; das Kursalter wird angezeigt, blockiert Backtests aber nicht.
 - Ein neuer Lauf verlangt nach dem ersten Backtest einen bestätigten Kontoreset, damit Zeitreihen nicht vermischt werden.
+- Die Live-Architektur ist Phase 1: keine echten Orders, kein Robustheits-, Kosten- oder Profitnachweis.
+- Kraken hat in ccxt keinen Spot-Testnet-Endpunkt; Sandbox braucht eine passende Boerse (z. B. Binance).
 
 Weitere Details: `docs/EINSCHRAENKUNGEN_UND_ANNAHMEN.md` und `docs/ECHTE_HANDELS_SCHNITTSTELLE_PLAN.md`.

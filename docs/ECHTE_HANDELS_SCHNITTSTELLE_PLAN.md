@@ -1,10 +1,10 @@
 # Future Wallet Trading Interface (Live Disabled)
 
-> **Status in this build:** `src/execution.py` defines an order boundary and local SQLite paper adapter only. No wallet connection, live implementation, or credential input exists. The factory rejects every mode except `paper` before any simulated order is written.
+> **Status after Phase 1:** Paper remains the default and unchanged. `src/execution.py` now defines the full execution boundary, and `src/live/` contains a guarded ccxt adapter plus startup gates. Sandbox/testnet access is possible only with an exchange that reports a real testnet endpoint; Kraken does not in ccxt. **Live orders are still disabled until Phase 6.**
 
 ## Prepared adapter status
 
-`src/execution.py` defines an `ExecutionOrder` and an `ExecutionAdapter` boundary. The only implementation is the local SQLite paper adapter. The factory rejects every mode except `paper`; there is no wallet connection, live implementation, or credential input. Never place seed phrases or private keys in this Streamlit process, source tree, logs, or SQLite database.
+`src/execution.py` defines an `ExecutionOrder` and an `ExecutionAdapter` boundary with order lifecycle methods. Implementations: the local SQLite paper adapter and the separate ccxt adapter in `src/live/adapter.py`. There is no wallet connection and no seed/private-key support. Credentials are read from `.env` only, are kept out of config objects/logs, must be trade-only (never withdraw), and should be IP-whitelisted where supported. The Phase 5 release gate is currently a deliberate placeholder returning „nicht bestanden“. Never place seed phrases or private keys in this Streamlit process, source tree, logs, or SQLite database.
 
 
 ## Ziele für eine spätere Erweiterung (separates Modul/Modus)
@@ -52,10 +52,11 @@
    - Einheitliche Fehlerbehandlung + Retry-Policy mit Backoff (nur für sichere/idempotente Operationen)
 
 ## Was bewusst fehlt (und fehlen soll)
-- Keine echte Broker-Anbindung in dieser Codebasis
+- Keine echte Live-Order-Ausführung in Phase 1
 - Keine Aktivierungs-Checkbox für Live-Trading in der UI
-- Keine Felder für API-Key/Secret
-- Keine automatische Ausführung echter Orders
+- Keine Felder für API-Key/Secret in der UI (nur `.env`, nie Code/DB/Logs)
+- Keine Wallet-, Seed-Phrase- oder Private-Key-Unterstuetzung
+- Kein bestandenes Freigabe-Gate und kein Profit-Nachweis
 
 ## Security references
 

@@ -1,5 +1,24 @@
 ﻿# Einschränkungen und Annahmen
 
+## Status nach Phase 1 (Live-Architektur)
+
+- Paper ist weiterhin der einzige Default-Modus; bestehende Paper-Ergebnisse sind unveraendert.
+- `src/execution.py` definiert jetzt eine gemeinsame Schnittstelle (`place_order`, `cancel_order`,
+  `get_order_status`, `get_open_orders`, `get_balances`, `get_positions`). Eine spaetere
+  On-Chain-Wallet-/DEX-Anbindung kann hinter dieser Grenze ergaenzt werden; sie existiert nicht.
+- Der ccxt-Adapter liegt ausschliesslich in `src/live/`. Live-Orders bleiben in Phase 1 hart
+  deaktiviert; Sandbox/Testnet ist nur mit Boersen erlaubt, die einen echten Testnet-Endpunkt melden.
+- Kraken ist der Live-Default, bietet in ccxt aber keinen Spot-Sandbox-Endpunkt. Ein Kraken-Sandbox
+  Start wird daher sicherheitshalber abgelehnt.
+- Die Live-Gates verlangen `LIVE_TRADING_ENABLED=true`, die exakte manuelle Bestaetigung,
+  ein bestandenes Phase-5-Gate und ein positives Kapitallimit (Startwert 50 EUR). Das Phase-5-Gate
+  ist heute bewusst **nicht bestanden**.
+- API-Schluessel kommen nur aus `.env`, werden nie in Konfigurationsobjekte aufgenommen und in
+  Fehlermeldungen maskiert. Nur Handelserlaubnis, keine Abhebungsrechte; keine Seed-Phrase und kein
+  Private Key. IP-Whitelist wird in der README dokumentiert, falls die Boerse sie anbietet.
+- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten, keine echte
+  Order-Robustheit, keine unabhängige Live-Risiko-Schicht und kein Freigabe-Gate.
+
 ## Wichtige Einschränkungen
 
 - **Nur Paper-Trading/Simulation**: keine echten Orders, keine Broker-Anbindung.
