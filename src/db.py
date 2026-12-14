@@ -85,6 +85,15 @@ CREATE TABLE IF NOT EXISTS equity_history (
     total_value TEXT NOT NULL,
     drawdown_pct REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS release_gate_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+    reasons TEXT NOT NULL,
+    report TEXT NOT NULL,
+    fingerprint TEXT NOT NULL
+);
 """
 
 

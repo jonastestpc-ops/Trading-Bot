@@ -9,7 +9,27 @@ from dotenv import load_dotenv
 
 from ..execution import LiveTradingBlocked
 from .config import LIVE_CONFIRMATION_PHRASE, MAX_PHASE1_CAPITAL_LIMIT_EUR, LiveConfig
-from .release_gate import evaluate_release_gate
+from .release_gate import ReleaseGateResult
+from .release_gate_store import load_latest_release_gate_report
+
+
+def evaluate_release_gate() -> ReleaseGateResult:
+    """Read the persisted phase-5 report; no manual override exists."""
+    try:
+        result = load_latest_release_gate_report()
+    except Exception as exc:
+        return ReleaseGateResult(
+            False,
+            (f"Freigabe-Gate (Phase 5) nicht lesbar ({type(exc).__name__}).",),
+            {"status": "nicht bestanden", "phase": "5"},
+        )
+    if result is None:
+        return ReleaseGateResult(
+            False,
+            ("Freigabe-Gate (Phase 5) nicht bestanden: kein OOS-Nachweis gespeichert.",),
+            {"status": "nicht bestanden", "phase": "5"},
+        )
+    return result
 
 
 @dataclass(frozen=True)
