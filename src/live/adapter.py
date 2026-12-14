@@ -159,6 +159,17 @@ def _build_exchange(config: LiveConfig, exchange_factory: ExchangeFactory | None
     return exchange
 
 
+def build_readonly_exchange(config: LiveConfig, exchange_factory: ExchangeFactory | None = None) -> Any:
+    """Build a sandbox exchange client for read-only diagnostics.
+
+    Callers must only use read methods on the returned object. Order creation
+    is never performed or authorized by this helper.
+    """
+    if not config.sandbox or config.mode != "sandbox":
+        raise LiveTradingBlocked("Read-only-Prüfung ist nur im Sandbox-Modus erlaubt.")
+    return _build_exchange(config, exchange_factory)
+
+
 def _decimal(value: Any) -> Decimal:
     return Decimal(str(value))
 
