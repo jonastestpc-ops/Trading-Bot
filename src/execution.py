@@ -1,15 +1,22 @@
-"""Execution boundary for paper simulations and future, separately reviewed adapters.
+"""Execution boundary for paper, exchange sandbox and separately guarded live adapters.
 
-This module intentionally has no network client, wallet implementation, or
-credential loading. Only the local SQLite paper adapter is available.
+This module defines one stable interface for the strategy/risk layer. Paper remains
+the default and unchanged. Real exchange access lives in :mod:`src.live` and is
+never patched into the paper modules.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Protocol
+import uuid
 
-from .portfolio import execute_buy, execute_sell
+from .portfolio import execute_buy, execute_sell, get_state
+from .utils import to_decimal
+
+
+class LiveTradingBlocked(ValueError):
+    """Raised when a non-paper adapter is requested without all safety gates."""
 
 
 @dataclass(frozen=True)
@@ -27,17 +34,50 @@ class ExecutionOrder:
 
 
 class ExecutionAdapter(Protocol):
-    def submit(self, order: ExecutionOrder) -> dict[str, Any]:
-        """Submit a paper or externally approved order and return its result."""
+    """Stable boundary between decisions and order placement.
+
+    The strategy/risk layer only talks to this interface. A future on-chain
+    wallet (DEX) adapter can be added without changing that layer.
+    """
+
+    def submit(self, order: ExecutionOrder, client_order_id: str | None = None) -> dict[str, Any]:
+        """Backwards-compatible entry point used by the historical backtest."""
+        ...
+
+    def place_order(self, order: ExecutionOrder, client_order_id: str | None = None) -> dict[str, Any]:
+        ...
+
+    def cancel_order(self, order_id: str, symbol: str | None = None) -> dict[str, Any]:
+        ...
+
+    def get_order_status(self, order_id: str, symbol: str | None = None) -> dict[str, Any]:
+        ...
+
+    def get_open_orders(self, symbol: str | None = None) -> list[dict[str, Any]]:
+        ...
+
+    def get_balances(self) -> dict[str, Any]:
+        ...
+
+    def get_positions(self) -> list[dict[str, Any]]:
+        ...
 
 
 class PaperExecutionAdapter:
-    """Apply simulated fills to the local paper portfolio."""
+    """Apply simulated fills to the local paper portfolio (unchanged behaviour)."""
 
     def __init__(self, conn) -> None:
         self.conn = conn
+        self._orders: dict[str, dict[str, Any]] = {}
 
-    def submit(self, order: ExecutionOrder) -> dict[str, Any]:
+    def _order_id(self, client_order_id: str | None = None) -> str:
+        return client_order_id or f"PAPER-{uuid.uuid4().hex[:16].upper()}"
+
+    def submit(self, order: ExecutionOrder, client_order_id: str | None = None) -> dict[str, Any]:
+        order_id = self._order_id(client_order_id)
+        if order_id in self._orders:
+            return dict(self._orders[order_id]["result"])
+
         args = {
             "symbol": order.symbol,
             "ts": order.ts,
@@ -50,14 +90,76 @@ class PaperExecutionAdapter:
             "signal_time": order.signal_time,
         }
         if order.side == "BUY":
-            return execute_buy(self.conn, **args)
-        if order.side == "SELL":
-            return execute_sell(self.conn, **args)
-        raise ValueError(f"Nicht unterstützte Orderseite: {order.side}")
+            result = execute_buy(self.conn, **args)
+        elif order.side == "SELL":
+            result = execute_sell(self.conn, **args)
+        else:
+            raise ValueError(f"Nicht unterstützte Orderseite: {order.side}")
+
+        payload = {**result, "id": order_id, "status": "filled", "client_order_id": order_id}
+        self._orders[order_id] = {"id": order_id, "status": "filled", "result": payload}
+        return payload
+
+    def place_order(self, order: ExecutionOrder, client_order_id: str | None = None) -> dict[str, Any]:
+        return self.submit(order, client_order_id=client_order_id)
+
+    def cancel_order(self, order_id: str, symbol: str | None = None) -> dict[str, Any]:
+        entry = self._orders.get(order_id)
+        if entry is None:
+            return {"id": order_id, "status": "unknown", "cancelled": False}
+        return {"id": order_id, "status": entry["status"], "cancelled": False}
+
+    def get_order_status(self, order_id: str, symbol: str | None = None) -> dict[str, Any]:
+        entry = self._orders.get(order_id)
+        if entry is None:
+            return {"id": order_id, "status": "unknown"}
+        return {"id": order_id, "status": entry["status"]}
+
+    def get_open_orders(self, symbol: str | None = None) -> list[dict[str, Any]]:
+        return [{"id": o["id"], "status": "open"} for o in self._orders.values() if o["status"] == "open"]
+
+    def get_balances(self) -> dict[str, Any]:
+        cash = float(to_decimal(get_state(self.conn)["cash"]))
+        return {"EUR": {"free": cash, "used": 0.0, "total": cash}}
+
+    def get_positions(self) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT symbol, quantity, avg_cost FROM positions WHERE quantity > 0 ORDER BY symbol"
+        ).fetchall()
+        return [dict(row) for row in rows]
 
 
-def create_execution_adapter(mode: str, conn) -> ExecutionAdapter:
-    """Return a supported adapter. Live execution is deliberately unavailable."""
+def create_execution_adapter(
+    mode: str,
+    conn,
+    *,
+    config: Any | None = None,
+    guard: Any | None = None,
+) -> ExecutionAdapter:
+    """Return an adapter. Paper is the default; live is gated and opt-in."""
     if mode == "paper":
         return PaperExecutionAdapter(conn)
-    raise ValueError("Nur der Paper-Modus ist implementiert. Wallet-/Live-Ausführung ist gesperrt.")
+
+    if mode == "live":
+        # Check the gates before importing any exchange library. Blocked live
+        # requests must never touch the network or create an exchange client.
+        from .live.config import load_live_config
+        from .live.gates import evaluate_gates
+
+        cfg = config or load_live_config(mode="live")
+        result = evaluate_gates(cfg)
+        prefix = "Wallet-/Live-Ausführung ist gesperrt. "
+        if not result.allowed:
+            detail = "; ".join(result.reasons)
+            raise LiveTradingBlocked(f"{prefix}Start verweigert: {detail}")
+        raise LiveTradingBlocked(
+            prefix + "Echte Live-Orders bleiben bis Phase 6 deaktiviert (Phase 1)."
+        )
+
+    if mode == "sandbox":
+        # Imported lazily so paper mode never depends on exchange libraries.
+        from .live.adapter import create_ccxt_adapter
+
+        return create_ccxt_adapter(config, guard=guard, sandbox=True)
+
+    raise ValueError("Nur die Modi paper, sandbox und live sind definiert.")
