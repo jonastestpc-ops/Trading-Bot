@@ -245,3 +245,8 @@ def create_ccxt_adapter(
 
     exchange = _build_exchange(cfg, exchange_factory)
     return CcxtExecutionAdapter(exchange, cfg, guard=guard)
+
+
+# Explicit name from the phase-1 requirements. It is the same guarded ccxt
+# adapter; real live order submission remains disabled until Phase 6.
+LiveExecutionAdapter = CcxtExecutionAdapter

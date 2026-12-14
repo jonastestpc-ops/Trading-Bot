@@ -12,7 +12,7 @@ from src.execution import (
     PaperExecutionAdapter,
     create_execution_adapter,
 )
-from src.live.adapter import CcxtExecutionAdapter, create_ccxt_adapter
+from src.live.adapter import CcxtExecutionAdapter, LiveExecutionAdapter, create_ccxt_adapter
 from src.live.config import LIVE_CONFIRMATION_PHRASE, LiveConfig
 from src.live.gates import evaluate_gates
 from src.live.release_gate import ReleaseGateResult
@@ -122,6 +122,7 @@ def test_interface_exposes_all_execution_methods() -> None:
         assert hasattr(ExecutionAdapter, method)
         assert hasattr(PaperExecutionAdapter, method)
         assert hasattr(CcxtExecutionAdapter, method)
+    assert LiveExecutionAdapter is CcxtExecutionAdapter
 
 
 def test_paper_is_default_and_uses_the_local_adapter(tmp_path) -> None:
