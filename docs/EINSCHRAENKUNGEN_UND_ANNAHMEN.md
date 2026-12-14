@@ -16,8 +16,23 @@
 - API-Schluessel kommen nur aus `.env`, werden nie in Konfigurationsobjekte aufgenommen und in
   Fehlermeldungen maskiert. Nur Handelserlaubnis, keine Abhebungsrechte; keine Seed-Phrase und kein
   Private Key. IP-Whitelist wird in der README dokumentiert, falls die Boerse sie anbietet.
-- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten, keine echte
-  Order-Robustheit, keine unabhängige Live-Risiko-Schicht und kein Freigabe-Gate.
+- Es gibt noch **keinen** Nachweis über positive Rendite nach Kosten, keine unabhängige
+  Live-Risiko-Schicht und kein Freigabe-Gate.
+
+## Status nach Phase 2 (Order-Robustheit)
+
+- Idempotente Orders, Lebenszyklus, Teilfüllungen, lokale Marktregel-Prüfung, Slippage-Cap,
+  Retry-Backoff und Reconciliation sind implementiert und mit simulierten Fehlern getestet.
+- Die Tests verwenden Exchange-Doubles. Es gibt **keinen** Beweis, dass eine reale Börse diese
+  Antworten, Fills oder Stop-Orders identisch liefert; das wird erst in Phase 6 geprüft.
+- Der Reconciliation-Abgleich ist nur so gut wie der übergebene `local_positions_provider`.
+  Ohne diesen wird kein Abgleich behauptet.
+- Boersenzeitige Stopps werden nur gesetzt, wenn ccxt supports meldet. Andernfalls wird der
+  Grund gemeldet; ein interner Bot-Stopp ist in dieser Phase noch kein Ersatz dafür.
+- Alle Regeln sind boersenunabhängig über ccxt implementiert. Es gibt keine Binance-Sonderlogik
+  in Strategie- oder Risiko-Schicht.
+- Reale Gebühren, Spread, Orderbuchtiefe, Teilfüllungen und Steuern sind weiterhin nicht
+  vollständig modelliert; ein Profit-Nachweis nach Kosten fehlt weiterhin.
 
 ## Wichtige Einschränkungen
 

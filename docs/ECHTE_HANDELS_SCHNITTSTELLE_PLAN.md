@@ -1,6 +1,6 @@
 # Future Wallet Trading Interface (Live Disabled)
 
-> **Status after Phase 1:** Paper remains the default and unchanged. `src/execution.py` now defines the full execution boundary, and `src/live/` contains a guarded ccxt adapter plus startup gates. Sandbox/testnet access is possible only with an exchange that reports a real testnet endpoint; Kraken does not in ccxt. **Live orders are still disabled until Phase 6.**
+> **Status after Phase 2:** Paper remains the default and unchanged. `src/execution.py` defines the full execution boundary; `src/live/` contains guarded, idempotent ccxt order handling with lifecycle tracking, market-rule validation, retry/backoff, reconciliation and exchange-side protective stops. Sandbox/testnet access is possible only with an exchange that reports a real testnet endpoint; Kraken does not in ccxt. **Live orders are still disabled until Phase 6.**
 
 ## Prepared adapter status
 

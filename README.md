@@ -27,6 +27,29 @@ Es simuliert Strategien mit virtuellem Geld auf Basis historischer oder lokal ge
   Sie duerfen **nur handeln, nicht abheben**. Keine Seed-Phrase, kein Private Key.
   Falls die Boerse IP-Whitelist anbietet: vor dem Start aktivieren. Schluessel werden in Fehlermeldungen maskiert.
 
+## Order-Robustheit: Status nach Phase 2
+
+- Alle Orderpfade laufen ueber das generische ccxt-Interface; Strategie- und Risiko-Schicht bleiben
+  boersenunabhängig. Es gibt keine Binance-Sonderlogik in der Kernlogik.
+- Orders bekommen eine eigene `client_order_id`. Ein erneuter Aufruf mit derselben ID sendet nichts
+  erneut, sondern liefert den bekannten Status zurueck.
+- Lebenszyklus: `new`, `submitted`, `partially_filled`, `filled`, `canceled`, `rejected`, `expired`,
+  `unknown`. Teilfuellungen werden als gefuellte Restmenge weiterverfolgt.
+- Vor dem Senden werden Marktregeln (Aktivstatus, Lot-Size, Preis-/Mengenpraezision,
+  Mindest-Orderwert) aus ccxt gelesen und gueltige Limit-Orders gebaut. Eine Slippage-Obergrenze
+  wird auf den Limit-Preis angewendet; Market-Orders ohne Preisgrenze gibt es nicht.
+- Nur fluechtige Netzwerkfehler werden mit exponentiellem Backoff retryt. Nach einem unklaren
+  Orderstatus wird zuerst der Status bei der Boerse abgefragt; nie blind erneut gesendet.
+- Beim Start und auf Anfrage werden lokale Positionen mit den Boersen-Salden abgeglichen. Bei
+  Abweichung wird der Handel gestoppt und ein Alarm ausgelöst. Dafür muss die aufrufende Schicht
+  einen `local_positions_provider` uebergeben; ohne diesen ist der Abgleich nicht moeglich.
+- Nach Einstiegen wird, sofern ccxt die Boerse als unterstuetzt meldet, eine echte
+  Stop-Loss-Order mit `reduceOnly` gesetzt. Ohne Boersenunterstuetzung wird der Grund protokolliert
+  und kein stiller Ersatz behauptet.
+- Die Tests simulieren Timeout, Teilfuellung, Ablehnung, doppelten Aufruf,
+  Verbindungsabbruch mitten in der Order, Regelverstoesse, Retry-Backoff und Reconciliation.
+  Das ist kein Nachweis fuer reale Boersenfillings; echte Tests folgen erst in Phase 6.
+
 ## Schnellstart (Windows, ohne PowerShell)
 
 Im Projektordner per Doppelklick:
@@ -133,7 +156,12 @@ Windows (empfohlen, wegen lokaler Temp-Berechtigungen):
 |  |  |- config.py (Konfiguration ohne Secrets)
 |  |  |- gates.py (Start-Gates fuer Sandbox/Live)
 |  |  |- release_gate.py (Phase-5-Platzhalter: nicht bestanden)
-|  |  `- adapter.py (ccxt-Adapter, Maskierung, keine Live-Orders in Phase 1)
+|  |  |- adapter.py (generischer ccxt-Adapter, Maskierung, Live-Orders gesperrt)
+|  |  |- order_lifecycle.py (Idempotenz und Statusverlauf)
+|  |  |- order_validation.py (Lot-Size, Precision, Min-Notional, Slippage-Cap)
+|  |  |- retry.py (Backoff und Rate-Limit)
+|  |  |- reconciliation.py (Abgleich lokal gegen Boersensalden)
+|  |  `- stops.py (boersenzeitige Schutz-Stopps ueber ccxt)
 |  |- simulation_control.py
 |  |- backtest.py
 |  |- data_sources.py
